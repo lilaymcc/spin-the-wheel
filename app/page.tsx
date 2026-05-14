@@ -15,6 +15,8 @@ export default function HomePage() {
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<Participant | null>(null);
   const [joinUrl, setJoinUrl] = useState("");
+  const [newName, setNewName] = useState("");
+  const [adding, setAdding] = useState(false);
   const rafRef = useRef<number | null>(null);
 
   const fetchAll = useCallback(async () => {
@@ -107,6 +109,22 @@ export default function HomePage() {
       }
     };
     rafRef.current = requestAnimationFrame(tick);
+  }
+
+  async function addName(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = newName.trim();
+    if (!trimmed || adding || spinning) return;
+    setAdding(true);
+    const { error } = await getSupabase()
+      .from("participants")
+      .insert({ name: trimmed });
+    setAdding(false);
+    if (error) {
+      console.error(error);
+      return;
+    }
+    setNewName("");
   }
 
   async function removeOne(id: string) {
@@ -218,6 +236,29 @@ export default function HomePage() {
                   </a>
                 )}
               </div>
+            </div>
+
+            <div className="rounded-2xl bg-slate-800/60 p-4">
+              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-300">
+                Add a name
+              </h2>
+              <form onSubmit={addName} className="flex gap-2">
+                <input
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  maxLength={40}
+                  placeholder="Type a name…"
+                  disabled={spinning}
+                  className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm outline-none ring-emerald-500/40 focus:ring-2 disabled:opacity-50"
+                />
+                <button
+                  type="submit"
+                  disabled={adding || spinning || newName.trim().length === 0}
+                  className="rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-slate-900 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Add
+                </button>
+              </form>
             </div>
 
             <div className="rounded-2xl bg-slate-800/60 p-4">
